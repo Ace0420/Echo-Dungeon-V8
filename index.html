@@ -2704,6 +2704,82 @@
 
         micButton.addEventListener('contextmenu', (e) => e.preventDefault());
     </script>
+<!-- ============================================================
+     OLD VERSION NOTICE (added December 2026)
+     This version of Echo Dungeon is kept for history. The first
+     tap tells the player about the Echo Hub. A second tap goes
+     there. Waiting for the beep plays this old version as before.
+     ============================================================ -->
+<script>
+(function () {
+    var HUB = 'https://ace0420.github.io/Echo-Hub-and-launcher-/';
+    var stage = 'waiting';   // waiting, offered, done
+    var releaseTimer = null;
+
+    // A real link first on the page, so a screen reader finds it straight away.
+    var link = document.createElement('a');
+    link.href = HUB;
+    link.textContent = 'This is an old version of Echo Dungeon. Go to the Echo Hub for the newest version and all the Echo games.';
+    link.style.cssText = 'position:absolute;top:0;left:0;z-index:2147483647;background:#000;color:#fff;padding:12px;font-size:18px;';
+    document.body.insertBefore(link, document.body.firstChild);
+
+    function speak(text) {
+        try {
+            window.speechSynthesis.cancel();
+            var u = new SpeechSynthesisUtterance(text);
+            u.lang = 'en-US';
+            window.speechSynthesis.speak(u);
+        } catch (e) {}
+    }
+
+    function beep() {
+        try {
+            var C = window.AudioContext || window.webkitAudioContext;
+            var ctx = new C();
+            var o = ctx.createOscillator(), g = ctx.createGain();
+            o.frequency.value = 880;
+            g.gain.setValueAtTime(0.0001, ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.3);
+            o.connect(g); g.connect(ctx.destination);
+            o.start(); o.stop(ctx.currentTime + 0.32);
+        } catch (e) {}
+    }
+
+    function release() {
+        stage = 'done';
+        link.style.position = 'absolute';
+        link.style.width = '1px'; link.style.height = '1px';
+        link.style.overflow = 'hidden'; link.style.clip = 'rect(0,0,0,0)';
+        beep();
+    }
+
+    function onTap(event) {
+        if (stage === 'done') return;
+        if (event.target === link) return;   // the link works as a normal link
+        if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
+        event.stopPropagation();
+        event.preventDefault();
+        if (event.type !== 'click' && event.type !== 'keydown') return;
+        if (stage === 'waiting') {
+            stage = 'offered';
+            speak('This is an old version of Echo Dungeon, kept for history. ' +
+                  'To play the newest version, and all the Echo games, tap again now to go to the Echo Hub. ' +
+                  'To play this old version anyway, wait for the beep, then tap.');
+            releaseTimer = setTimeout(release, 14000);
+        } else if (stage === 'offered') {
+            clearTimeout(releaseTimer);
+            stage = 'done';
+            speak('Going to the Echo Hub.');
+            setTimeout(function () { window.location.href = HUB; }, 1200);
+        }
+    }
+
+    ['touchstart', 'touchend', 'pointerdown', 'mousedown', 'click', 'dblclick', 'keydown'].forEach(function (type) {
+        window.addEventListener(type, onTap, true);
+    });
+})();
+</script>
 </body>
 
 </html>
